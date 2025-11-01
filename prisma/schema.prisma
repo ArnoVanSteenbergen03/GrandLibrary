@@ -1,0 +1,183 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../src/app/_generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// User model
+model User {
+  id             String   @id @default(cuid())
+  email          String   @unique
+  hashedPassword String
+  name           String
+  role           UserRole @default(STUDENT)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  wishlistItems WishlistItem[]
+  ratings       Rating[]
+  borrowedBooks Loan[]
+
+  @@map("users")
+}
+
+// User roles model
+enum UserRole {
+  STUDENT
+  STAFF
+}
+
+// Author model
+model Author {
+  id        String   @id @default(cuid())
+  name      String
+  biography String?
+  birthYear Int?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books BookAuthor[]
+
+  @@map("authors")
+}
+
+// Publisher model
+model Publisher {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  address   String?
+  website   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  books Book[]
+
+  @@map("publishers")
+}
+
+// Genre model
+model Genre {
+  id          String   @id @default(cuid())
+  name        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  books BookGenre[]
+
+  @@map("genres")
+}
+
+// Book model
+model Book {
+  id                 String   @id @default(cuid())
+  title              String
+  description        String
+  pageCount          Int
+  firstPublishedYear Int
+  isbn               String?  @unique
+  availableCopies    Int      @default(1)
+  totalCopies        Int      @default(1)
+  coverImageUrl      String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  publisherId String
+  publisher   Publisher @relation(fields: [publisherId], references: [id])
+
+  authors       BookAuthor[]
+  genres        BookGenre[]
+  wishlistItems WishlistItem[]
+  ratings       Rating[]
+  loans         Loan[]
+
+  @@map("books")
+}
+
+// Book author model
+model BookAuthor {
+  id       String @id @default(cuid())
+  bookId   String
+  authorId String
+
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  author Author @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, authorId])
+  @@map("book_authors")
+}
+
+// Book genre model
+model BookGenre {
+  id      String @id @default(cuid())
+  bookId  String
+  genreId String
+
+  book  Book  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, genreId])
+  @@map("book_genres")
+}
+
+// Wishlist model
+model WishlistItem {
+  id      String   @id @default(cuid())
+  userId  String
+  bookId  String
+  addedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+  @@map("wishlist_items")
+}
+
+// Rating model
+model Rating {
+  id        String   @id @default(cuid())
+  rating    Int
+  review    String?
+  userId    String
+  bookId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+  @@map("ratings")
+}
+
+// Loan model
+model Loan {
+  id           String     @id @default(cuid())
+  userId       String
+  bookId       String
+  loanDate     DateTime   @default(now())
+  dueDate      DateTime
+  returnDate   DateTime?
+  isExtended   Boolean    @default(false)
+  extendedDate DateTime?
+  status       LoanStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  user User @relation(fields: [userId], references: [id])
+  book Book @relation(fields: [bookId], references: [id])
+
+  @@map("loans")
+}
+
+// Loan status 
+enum LoanStatus {
+  ACTIVE
+  RETURNED
+  OVERDUE
+}
